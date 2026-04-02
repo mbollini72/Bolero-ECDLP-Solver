@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bolero &mdash; GPU-Accelerated ECDLP Solver</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <div class="logo">BOLERO <span>v2.3.8</span></div>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#performance">Performance</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#docs">Docs</a>
+            <a href="#download">Download</a>
+            <a href="#credits">Credits</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ══════════════════════════════════════════ HERO ══════════════════════════════════════════ -->
+<section class="hero" id="hero">
+    <h1>Bolero</h1>
+    <div class="tagline">GPU-Accelerated ECDLP Collision Solver</div>
+    <div class="subtitle">
+        High-performance CUDA solver for the Elliptic Curve Discrete Logarithm Problem
+        on binary Koblitz curves over GF(2<sup>113</sup>), with distributed coordination server.
+    </div>
+    <div class="hero-stats">
+        <div class="hero-stat">
+            <div class="value">600M</div>
+            <div class="label">iterations/s per GPU</div>
+        </div>
+        <div class="hero-stat">
+            <div class="value">GF(2<sup>113</sup>)</div>
+            <div class="label">binary Koblitz curve</div>
+        </div>
+        <div class="hero-stat">
+            <div class="value">226&times;</div>
+            <div class="label">symmetry reduction</div>
+        </div>
+        <div class="hero-stat">
+            <div class="value">0</div>
+            <div class="label">register spills</div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════ FEATURES ══════════════════════════════════════════ -->
+<section id="features">
+    <div class="section-title">Features</div>
+    <div class="features-grid">
+        <div class="feature-card">
+            <h3>GPU-Native CUDA</h3>
+            <p>Pure CUDA implementation optimized for RTX 30xx/40xx/50xx. Table-free field multiplication, zero register spills, ~50% occupancy on sm_120.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Frobenius Endomorphism</h3>
+            <p>113&times; orbit compression via the Frobenius map &sigma;(x,y) = (x&sup2;,y&sup2;). Canonical lifting with Itoh-Tsujii inversion at every step.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Negation Map + Canonicalization</h3>
+            <p>2&times; symmetry reduction with full (a,b) coefficient canonicalization at DP storage. Eliminates trivial negation-map collisions (v2.3.8).</p>
+        </div>
+        <div class="feature-card">
+            <h3>Brent's Cycle Detection</h3>
+            <p>32-bit fingerprint cycle detection with zero performance overhead. Eliminates fruitless self-cycles that waste GPU time.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Distributed Architecture</h3>
+            <p>Multi-GPU fleet coordination via REST API. Walk table binding with SHA256 hash verification. Real-time dashboard.</p>
+        </div>
+        <div class="feature-card">
+            <h3>12-Point Preflight</h3>
+            <p>Automated verification before every launch: 6 geometry checks + 6 collision resolver end-to-end tests with known k.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════ PERFORMANCE ══════════════════════════════════════════ -->
+<section id="performance">
+    <div class="section-title">Performance</div>
+    <table class="perf-table">
+        <thead>
+            <tr>
+                <th>GPU</th>
+                <th>Speed</th>
+                <th>DP Rate (dp_bits=25)</th>
+                <th>Time to 50% (solo)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>RTX 5090</td>
+                <td class="highlight">~600 M iter/s</td>
+                <td>~18 DP/s</td>
+                <td>~84 days</td>
+            </tr>
+            <tr>
+                <td>RTX 4090</td>
+                <td class="highlight">~400 M iter/s</td>
+                <td>~12 DP/s</td>
+                <td>~126 days</td>
+            </tr>
+            <tr>
+                <td>RTX 4070 Ti Super</td>
+                <td class="highlight">~250 M iter/s</td>
+                <td>~7 DP/s</td>
+                <td>~201 days</td>
+            </tr>
+        </tbody>
+    </table>
+    <p style="color:var(--dim); font-size:0.8em; margin-top:12px;">
+        N<sub>eff</sub> = ORDER / 226 &asymp; 2<sup>104.2</sup>. Birthday bound: &radic;(&pi;/2 &times; N<sub>eff</sub>) &asymp; 2<sup>52.4</sup> group operations.
+        With dp_bits=25, the median collision requires ~179M distinguished points.
+    </p>
+</section>
+
+<!-- ══════════════════════════════════════════ HOW IT WORKS ══════════════════════════════════════════ -->
+<section id="how-it-works">
+    <div class="section-title">How It Works</div>
+    <div class="steps">
+        <div class="step">
+            <span class="step-num">01</span>
+            <h4>Extract Certificate</h4>
+            <p>Use Armadillo Key Tool to extract the ECDSA-113 certificate. Convert ONB2 coordinates to polynomial basis with <code>akt_to_solver.py</code>.</p>
+        </div>
+        <div class="step">
+            <span class="step-num">02</span>
+            <h4>Preflight Check</h4>
+            <p>Run 12 automated verifications: points on curve, collision resolver test with known k, walk table integrity. Zero tolerance for errors.</p>
+        </div>
+        <div class="step">
+            <span class="step-num">03</span>
+            <h4>Launch Fleet</h4>
+            <p>Start the coordination server, connect GPU workers. Each RTX 5090 runs ~170K concurrent random walks in GF(2<sup>113</sup>).</p>
+        </div>
+        <div class="step">
+            <span class="step-num">04</span>
+            <h4>Collision Search</h4>
+            <p>Workers produce Distinguished Points and send them to the server. When two DPs share the same canonical x with different coefficients, the server computes k = (a<sub>1</sub>&minus;a<sub>2</sub>) / (b<sub>2</sub>&minus;b<sub>1</sub>) mod ORDER.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════ ARCHITECTURE ══════════════════════════════════════════ -->
+<section id="architecture">
+    <div class="section-title">Architecture</div>
+    <div class="features-grid">
+        <div class="feature-card">
+            <h3>Curve</h3>
+            <p>y&sup2; + xy = x&sup3; + x&sup2; + 1 over GF(2<sup>113</sup>)<br>
+            Irreducible: x<sup>113</sup> + x<sup>9</sup> + 1<br>
+            Order: ~2<sup>112</sup> (112-bit prime)</p>
+        </div>
+        <div class="feature-card">
+            <h3>Coordinates</h3>
+            <p>Lopez-Dahab projective (X, Y, Z).<br>
+            Per-step Itoh-Tsujii affine normalization.<br>
+            Table-free fe_mul: 80 registers, 0 spills.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Walk Function</h3>
+            <p>32-entry additive walk table in __constant__ memory (2 KB).<br>
+            SHA256-bound to project. Partition by affine x bits.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════ DOCS ══════════════════════════════════════════ -->
+<section id="docs">
+    <div class="section-title">Documentation</div>
+    <div class="doc-links">
+        <a href="/paper" class="doc-link">
+            <h4>GivCurve Test Report</h4>
+            <p>Complete technical paper documenting the GF(2^113) ECDLP solve attempt, including algorithm evolution, bug analysis, and performance data.</p>
+        </a>
+        <a href="/api-docs" class="doc-link">
+            <h4>Server API Reference</h4>
+            <p>REST API documentation for the coordination server. Authentication, DP submission, worker management, admin endpoints.</p>
+        </a>
+        <a href="/math" class="doc-link">
+            <h4>Mathematical Context</h4>
+            <p>Detailed mathematical foundations: GF(2^113) arithmetic, Frobenius endomorphism, Pollard's Rho, Distinguished Points, birthday bound analysis.</p>
+        </a>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════ DOWNLOAD ══════════════════════════════════════════ -->
+<section id="download">
+    <div class="section-title">Download</div>
+    <div class="download-card">
+        <h3 style="color:var(--green); margin-bottom:8px;">Bolero Source Code</h3>
+        <p style="color:var(--text); font-size:0.85em;">
+            Complete CUDA solver, Python server, tools, tests, and documentation.<br>
+            MIT License &mdash; use, modify, distribute freely.
+        </p>
+        <a href="/download" class="download-btn">Download ZIP</a>
+        <p style="color:var(--dim); font-size:0.75em; margin-top:12px;">
+            Requires: CUDA 12.0+, MSVC, Python 3.10+, RTX 30xx/40xx/50xx GPU
+        </p>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════ CREDITS ══════════════════════════════════════════ -->
+<section id="credits">
+    <div class="section-title">Credits</div>
+    <div class="credits-grid">
+        <div class="credit">
+            <div class="name">CrackerJack</div>
+            <div class="role">Project Lead, Architecture, Implementation</div>
+        </div>
+        <div class="credit">
+            <div class="name">Aurelian <span style="color:var(--dim);font-size:0.8em">(Claude)</span></div>
+            <div class="role">Co-developer, Optimization, Documentation</div>
+        </div>
+        <div class="credit">
+            <div class="name">Angel</div>
+            <div class="role">Independent Auditor</div>
+        </div>
+        <div class="credit">
+            <div class="name">Raziel</div>
+            <div class="role">Independent Auditor &mdash; FIX-2 (DP Canonicalization)</div>
+        </div>
+        <div class="credit">
+            <div class="name">WhoCares</div>
+            <div class="role">Independent Auditor &mdash; FIX-1 (Negation Filter)</div>
+        </div>
+        <div class="credit">
+            <div class="name">BigBoss</div>
+            <div class="role">Community Contributor</div>
+        </div>
+        <div class="credit">
+            <div class="name">Xyl2k</div>
+            <div class="role">Community Contributor, GPU Fleet</div>
+        </div>
+    </div>
+    <div class="forum-link">
+        Community: <a href="https://forum.exetools.com" target="_blank">forum.exetools.com</a>
+    </div>
+</section>
+
+<footer>
+    Bolero ECDLP Solver &mdash; MIT License &mdash; 2026
+</footer>
+
+<script src="/static/bolero.js"></script>
+</body>
+</html>

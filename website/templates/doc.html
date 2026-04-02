@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} &mdash; Bolero</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <div class="logo"><a href="/" style="color:var(--amber);text-shadow:0 0 10px rgba(255,176,0,0.3)">BOLERO</a> <span>v2.3.8</span></div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/paper">Paper</a>
+            <a href="/api-docs">API</a>
+            <a href="/math">Math</a>
+            <a href="/download">Download</a>
+        </div>
+    </div>
+</nav>
+
+<div class="doc-content">
+    <a href="/" class="back-link">Back to Home</a>
+    {{ content | safe }}
+</div>
+
+<footer>
+    Bolero ECDLP Solver &mdash; MIT License &mdash; 2026
+</footer>
+
+</body>
+</html>

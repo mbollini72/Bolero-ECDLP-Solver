@@ -1,0 +1,61 @@
+# Build artifacts
+*.exe
+*.obj
+*.lib
+*.exp
+*.ilk
+*.pdb
+*.o
+*.a
+*.so
+*.dylib
+
+# CUDA intermediates
+*.cubin
+*.fatbin
+*.ptx
+*.gpu
+*.i
+*.ii
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+*.egg
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.sln.docstates
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Runtime data
+*.bin
+*.dat
+*.log
+*.zip
+*.bak
+*.tmp
+
+# Server state
+projects.json
+leaderboard.json
+chat.json
+news.json
+walk_*.bin
+dp_*.bin
+cookies.txt
+
+# Environment
+.env
+.env.*
