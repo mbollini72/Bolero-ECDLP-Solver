@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="bolero-logo.svg" alt="Bolero Logo" width="256"/>
+</p>
+
 # Bolero — GPU-Accelerated ECDLP Solver
 
 A high-performance CUDA solver for the Elliptic Curve Discrete Logarithm Problem (ECDLP) on binary Koblitz curves over GF(2^113), with distributed coordination server.
