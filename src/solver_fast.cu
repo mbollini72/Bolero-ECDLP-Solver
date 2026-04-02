@@ -369,13 +369,13 @@ __global__ void pollard_kernel(
 
             /* ── DP check (on affine x after walk step) ── */
             if (((wX.lo >> 1) & dp_mask) == 0) {
-                /* [FIX-1 Angel] Filter same-worm negation 2-cycle: skip if
+                /* [FIX-1 WhoCares] Filter same-worm negation 2-cycle: skip if
                  * this DP has the same affine x as the last DP from this worm. */
                 if (!fe_equal(wX, w_last_dp_x)) {
                     w_last_dp_x = wX;
                     uint32_t idx = atomicAdd(dp_count, 1);
                     if (idx < (uint32_t)max_dp) {
-                        /* [FIX-2 Auditor2] Full canonicalization of DP coefficients.
+                        /* [FIX-2 Angel] Full canonicalization of DP coefficients.
                          * The walk step output P_new = wa*G + wb*Q is NOT negation-
                          * canonical. Two worms producing P and -P would store
                          * (a,b) and (-a,-b) with the same canon_x → trivial collision.

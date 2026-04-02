@@ -123,8 +123,9 @@ Key innovation (v2.3.8): Full Frobenius + negation canonicalization of DP coeffi
 
 - **CrackerJack** — Project lead, architecture, implementation
 - **Aurelian** (Claude) — Co-developer, optimization, documentation
-- **Angel** — Independent auditor, FIX-1 (negation filter)
-- **Raziel** — Independent auditor, FIX-2 (DP canonicalization)
+- **WhoCares** — Independent auditor, FIX-1 (negation filter)
+- **Angel** — Independent auditor, FIX-2 (DP canonicalization)
+- **Raziel** — Independent auditor
 
 ## License
 

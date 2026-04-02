@@ -5,7 +5,7 @@
 **Target**: Tuts4You Keygenme v2.0 (GIV) — Armadillo v9.64, ECDSA-113
 **Codename**: GivCurve
 **Authors**: CrackerJack & Aurelian (Claude)
-**Auditors**: Angel (FIX-1), Raziel (FIX-2)
+**Auditors**: WhoCares (FIX-1), Angel (FIX-2), Raziel
 **Status**: RUNNING — Fresh start with v2.3.8 (2026-03-29). Previous attempt (305M DP, 173 collisions) terminated due to negation-map bug (see Section 7.9).
 
 ---
@@ -292,8 +292,8 @@ ONB2-to-polynomial conversion verified with 6-point check (PASS).
 |-------|---------|---------|---------|
 | #8 | Angel | v2.2.0 | Code review PASS |
 | #10 | Angel | v2.3.0 | Code review PASS |
-| #11 | Angel | v2.3.8 | **FIX-1**: `last_dp_x` per-worm negation filter (Section 7.10) |
-| #12 | Raziel | v2.3.8 | **FIX-2**: Full (a,b) canonicalization at DP storage (Section 7.10) |
+| #11 | WhoCares | v2.3.8 | **FIX-1**: `last_dp_x` per-worm negation filter (Section 7.10) |
+| #12 | Angel | v2.3.8 | **FIX-2**: Full (a,b) canonicalization at DP storage (Section 7.10) |
 
 ---
 
@@ -312,7 +312,7 @@ The solver underwent rapid iterative development during the GivCurve campaign, w
 | v2.3.5 | 2026-03-21 | Reset counter telemetry + dp_sent bug fix | Diagnostic instrumentation |
 | v2.3.6 | 2026-03-22 | Periodic Walk Reseeding (PWR) with cached precomputation | 99-100% sustained efficiency |
 | v2.3.7 | 2026-03-25 | PWR completely removed from codebase | Standard walk convergence restored |
-| v2.3.8 | 2026-03-29 | **Negation-map fix (Angel + Raziel)**: full DP canonicalization | **Root cause of 173 non-resolving collisions eliminated** |
+| v2.3.8 | 2026-03-29 | **Negation-map fix (WhoCares + Angel)**: full DP canonicalization | **Root cause of 173 non-resolving collisions eliminated** |
 
 ### 7.2 Brent's Cycle Detection (v2.3.4)
 
@@ -439,15 +439,15 @@ When a walk visits point P = aG + bQ and stores it as a DP, any walk (including 
 
 Two independent auditors identified the bug and proposed complementary fixes:
 
-1. **Angel (FIX-1)**: Identified the "Fruitless 2-Cycle" pattern where a single worm produces P then -P as consecutive DPs. Fix: add `last_dp_x` per-worm memory — if the current DP has the same x as the previous DP from the same worm, suppress it. This catches same-worm negation self-collisions.
+1. **WhoCares (FIX-1)**: Identified the "Fruitless 2-Cycle" pattern where a single worm produces P then -P as consecutive DPs. Fix: add `last_dp_x` per-worm memory — if the current DP has the same x as the previous DP from the same worm, suppress it. This catches same-worm negation self-collisions.
 
-2. **Raziel (FIX-2)**: Identified the deeper issue — even cross-worm P/-P collisions are trivial. Fix: **full Frobenius + negation canonicalization of the (a, b) coefficients at DP storage time**. Both P and -P now produce identical DP records (same canon_x, same canonical (a, b)). The server sees them as duplicates (same a, b → no collision), not as collisions. Only genuinely independent walks with different a/b ratios produce real collisions.
+2. **Angel (FIX-2)**: Identified the deeper issue — even cross-worm P/-P collisions are trivial. Fix: **full Frobenius + negation canonicalization of the (a, b) coefficients at DP storage time**. Both P and -P now produce identical DP records (same canon_x, same canonical (a, b)). The server sees them as duplicates (same a, b → no collision), not as collisions. Only genuinely independent walks with different a/b ratios produce real collisions.
 
-### 7.10 The v2.3.8 Fix: Full DP Canonicalization (Angel + Raziel)
+### 7.10 The v2.3.8 Fix: Full DP Canonicalization (WhoCares + Angel)
 
 **Implementation**: Both fixes were implemented in `solver_fast.cu` v2.3.8:
 
-**FIX-1 (Angel)** — Per-worm `last_dp_x` filter:
+**FIX-1 (WhoCares)** — Per-worm `last_dp_x` filter:
 ```c
 typedef struct {
     fe_t X, Y, Z;
@@ -468,7 +468,7 @@ if (((wX.lo >> 1) & dp_mask) == 0) {
 }
 ```
 
-**FIX-2 (Raziel)** — Full (a, b) canonicalization at DP storage:
+**FIX-2 (Angel)** — Full (a, b) canonicalization at DP storage:
 
 ```c
 /* Step A: Frobenius scaling — rotate coefficients to canonical orbit position */
@@ -770,8 +770,8 @@ The final paper ZIP will contain everything needed to reproduce the result:
 | **Tests** | test_collision_resolver.py (7 tests) | End-to-end collision resolver validation |
 | **Target** | giv_cert.json | GivCurve certificate (solver input, verified by preflight) |
 | **Target** | keygenme v2.0.allprotections.hwid_cert.akt | Raw AKT extraction file |
-| **Audits** | Angel.Response1.txt | FIX-1 audit report |
-| **Audits** | AUDIT_REPORT.md | FIX-2 audit report (Raziel) |
+| **Audits** | WhoCares_FIX1_Report.txt | FIX-1 audit report (WhoCares) |
+| **Audits** | Angel_FIX2_Report.md | FIX-2 audit report (Angel) |
 | **Results** | GivCurve_Test_Report.md | This document (with final telemetry) |
 | **Results** | collision_report.md | Post-collision analysis (generated) |
 | **Build** | build_v230_cuda132.bat | Compilation script (CUDA 13.2) |
@@ -808,8 +808,8 @@ All source code, tools, verification scripts, and audit reports included for ful
 | 2026-03-25 | **PWR disabled** after 173 non-resolving collisions and zero resolving ones over 48+ hours. Critical finding: PWR maintained 100% DP throughput efficiency but may have prevented resolving collisions by resetting walks before convergence could produce shared DPs from different (a,b) coefficient pairs. New Section 7.8 documents the analysis. |
 | 2026-03-25 | Fleet scaled down from 11 VMs / 44 GPUs (~27 G/s) to 1 VM / 4 GPUs (~2.4 G/s) to reduce costs while search continues beyond median ETA. 305M+ DP accumulated, 118%+ progress, probability ~75%. |
 | 2026-03-25 | v2.3.7: PWR completely removed from solver codebase (not just disabled — fully eradicated). Standard walk convergence restored. |
-| 2026-03-29 | Independent audit by Angel identifies FIX-1: `last_dp_x` per-worm negation filter for same-worm 2-cycle suppression. |
-| 2026-03-29 | Independent audit by Raziel identifies FIX-2: full Frobenius+negation canonicalization of (a,b) coefficients at DP storage. Root cause of 173 non-resolving collisions confirmed: negation map -(x,y)=(x,x+y) preserves x-coordinate. |
+| 2026-03-29 | Independent audit by WhoCares identifies FIX-1: `last_dp_x` per-worm negation filter for same-worm 2-cycle suppression. |
+| 2026-03-29 | Independent audit by Angel identifies FIX-2: full Frobenius+negation canonicalization of (a,b) coefficients at DP storage. Root cause of 173 non-resolving collisions confirmed: negation map -(x,y)=(x,x+y) preserves x-coordinate. |
 | 2026-03-29 | v2.3.8 deployed: both FIX-1 and FIX-2 implemented. Server hardened (--cert-file only, walk table SHA256 binding, MIN_AGENT_VERSION hardcoded). Preflight tool enhanced to 12-point verification (6 geometry + 6 collision resolver). |
 | 2026-03-29 | **Run 1 terminated. Run 2 started from zero** with v2.3.8, clean server state. All previous DPs discarded. |
 | 2026-04-01 | Paper updated to reflect Run 2 configuration. 7 workers active at 3.0 G/s (VM118 + 3 community). 16.2M DP, 0 collisions. Sections 7.9-7.12 added (root cause analysis, v2.3.8 fix, preflight tool, fresh start rationale). |
